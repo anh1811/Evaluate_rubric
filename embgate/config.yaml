@@ -1,0 +1,71 @@
+# Mọi đường dẫn tương đối tính từ thư mục chứa file config này.
+paths:
+  reference_dir: ../reference          # ảnh tham chiếu: <reference_dir>/<keyword>/*.jpg
+  gallery_manifest: data/manifest_gallery.csv
+  eval_manifest: data/manifest_eval.csv
+  rubric: ../rubric_trang_phuc.json
+  confusables: confusables.yaml      # tuỳ chọn: nhóm ngoài trang phục; trộn với rubric
+  splits: splits.yaml
+  cache_dir: cache/
+  results_dir: results/
+
+encoders: [siglip2, dinov2, aimv2]
+# HF id (kiểm lại trước khi tải); đổi sang đường dẫn local nếu server không ra mạng
+encoder_ids:
+  siglip2: google/siglip2-so400m-patch14-384
+  dinov2: facebook/dinov2-large
+  aimv2: apple/aimv2-large-patch14-224
+device: cuda:0
+dtype: bf16          # bf16 | fp16 | fp32
+batch_size: 32
+
+crop:
+  detector: grounding_dino        # grounding_dino | owlv2 | yoloe | none
+  detector_ids:
+    grounding_dino: IDEA-Research/grounding-dino-base
+    owlv2: google/owlv2-base-patch16-ensemble
+    yoloe: /workspace/genai/Caption_new_testing/caption_text_to_image_pipeline/models/yoloe-26l-seg.pt
+  box_threshold: 0.15
+  expand: 0.10
+  mask_bg: false                   # chưa hỗ trợ trong v0.1 (cần SAM), để false
+  # truy vấn text cho bộ phát hiện theo chủ thể; thiếu thì dùng "default"
+  slot_query:
+    default: [person]
+    ao_dai: [long dress, tunic, robe]
+    ao_dai_nam: [robe, tunic, long dress]
+    ao_ba_ba: [blouse, shirt]
+    ao_giao_linh: [robe, kimono]
+    ao_ngu_than: [robe, tunic, long dress]
+    ao_tu_than: [coat, robe, cloak]
+    ao_nhat_binh: [robe, cloak, coat]
+    yem: [halter top, camisole, bodice]
+    non_la: [conical hat, straw hat, hat]
+    non_quai_thao: [wide-brimmed hat, flat hat, hat]
+    khan_mo_qua: [headscarf, hood, bandana]
+    khan_ran: [scarf, neckerchief, bandana]
+    khan_van: [turban, headband, headscarf]
+    khan_xep: [turban, hat, headpiece]
+    guoc_moc: [clog, sandal, shoe]
+
+scorer:
+  methods: [topm, knn, prototype, linprobe]
+  k: 5
+  m: 3
+  tau: 0.05
+  balance: true
+  candidates: confusables         # confusables | all
+
+gate:
+  max_false_reject: 0.02
+
+# kho hiện có 4–5 ảnh/keyword
+min_per_class: 4
+min_per_class_probe: 3           # đếm SAU khi bỏ ảnh LOO; design gợi ý 10 nhưng thế thì linprobe không bao giờ chạy
+near_dup_sim: 0.95               # E0: ngưỡng ảnh trùng gần trong kho
+leak_sim: 0.97                   # chống rò rỉ kho <-> tập đánh giá
+loo_stop_acc: 0.80               # điểm dừng E1
+e5_sizes: [1, 2, 3, 4]           # n phải < số ảnh của lớp mới còn ảnh để chấm; thêm 5,10,25,50 khi kho lớn hơn
+e5_seeds: 5
+bootstrap: {reps: 5000, seed: 0}
+labels: {wrong_max: 1.0, ok_min: 1.5}
+final: false                     # đặt true khi đã chốt cấu hình -> mới được chạy --split test

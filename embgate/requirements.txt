@@ -1,0 +1,15 @@
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+pydantic
+pyyaml
+pillow
+matplotlib
+openpyxl
+pytest
+torch
+transformers>=4.49   # SigLIP2
+umap-learn
+# ultralytics       # chỉ khi crop.detector = yoloe

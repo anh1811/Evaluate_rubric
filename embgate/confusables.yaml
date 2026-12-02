@@ -1,0 +1,6 @@
+# Nhóm chủ thể ngoài trang phục (trang phục lấy từ rubric_trang_phuc.json).
+# Người dùng điền sau. Định dạng:
+# mon_pho:
+#   confusables: [bun_bo_hue, hu_tieu]
+#   accept_as_correct: []
+{}

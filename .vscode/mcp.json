@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "gemini-notebook-mcp": {
+      "command": "/home/ngocanh/.local/bin/notebooklm-mcp",
+      "args": []
+    }
+  }
+}

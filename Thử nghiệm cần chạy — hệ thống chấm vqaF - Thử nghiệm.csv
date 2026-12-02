@@ -1,0 +1,13 @@
+﻿Ưu tiên,#,Thử nghiệm,Trả lời câu hỏi,Phụ thuộc,Chi phí,Trạng thái
+P0 · Đo cho đúng,1,"Chạy lại khoảng 30 ảnh × 5 lần cho vqaF và expected; hoặc dựng instance riêng bật VLLM_BATCH_INVARIANT","Nhiễu của endpoint lớn cỡ nào; chênh lệch 0,01–0,03 trong note có nghĩa không",,Vài trăm lượt gọi,Chưa làm
+P0 · Đo cho đúng,2,"Khoảng tin cậy cho mọi bảng trong note (bootstrap theo chủ thể, ghép cặp trước rồi mới bốc)",Kết luận nào đứng được,,Chạy offline trên JSON có sẵn,Chưa làm
+P0 · Đo cho đúng,3,"Gắn 4 loại lỗi cho 36 ảnh điểm 1; thẩm định lại các ca mô hình và người lệch mạnh (như kmq_02)","Mỗi loại lỗi chiếm bao nhiêu; nhãn người sai ở đâu",,Khoảng 30 phút xem ảnh,Chưa làm
+P1 · Cổng chủ thể,4,"Tách thành phần của vqaF: bỏ gloss (named_ref), bỏ ảnh tham chiếu, thay tên bằng chú thích trung tính","Tín hiệu đến từ ảnh tham chiếu, định nghĩa hay cái tên","#1, #2",,Chưa làm
+P1 · Cổng chủ thể,5,"9 ảnh nón (3 bị nhầm, 3 nón lá thật, 3 nón quai thao thật) × 2 cách viết định nghĩa × 5 lần",Do câu chữ hay do nhiễu (mâu thuẫn §4c và §15g),"#1, #2",,Chưa làm
+P1 · Cổng chủ thể,6,"Thử 2 × 2: ảnh mẫu đúng {2, 4} × phản ví dụ {0, 1–2}; báo riêng tỉ lệ loại nhầm và cho qua",Nên thêm loại ảnh mẫu nào cho chủ thể nào,"#1, #2, #3 (phản ví dụ lấy từ ảnh điểm 1 đã gán loại)",,Chưa làm
+P1 · Cổng chủ thể,7,"Tương quan giữa điểm và số crop ứng viên; so cách lấy max với crop có độ tin cậy phát hiện cao nhất",Lấy max theo crop có làm điểm tăng một cách có hệ thống không,"#1, #2",,Chưa làm
+P2 · Phần chi tiết,8,"Viết lại và hiệu chỉnh câu lỗi kỹ thuật (d5 trung bình khoảng 0,5)",Bước 5 có mang thông tin không,"#1, #2",,Chưa làm
+P2 · Phần chi tiết,9,Hiệu chỉnh vùng chết cho từng thành phần trên tập con có nhãn từng tiêu chí,"Giảm lỗi nhỏ bị khuếch đại; câu nào nên bỏ khỏi reward","#1, #2",,Chưa làm
+P3 · Tổng quát hoá,10,"Chốt cấu hình, chạy trên tập 1100 prompt (chia dev/test theo chủ thể); báo riêng nhóm ảnh gần đúng nhưng sai","Con số thật, không lạc quan do chỉnh trên tập 177 ảnh","Cấu hình chốt từ P1 và P2; không chỉnh thêm sau khi xem tập test",,Chưa làm
+P3 · Tổng quát hoá,11,"Tập phụ cùng mô hình: chọn best-of-N bằng expected, so với chọn ngẫu nhiên, người chấm mù",Hệ thống có thật sự giúp chọn ảnh không,"#1, #2",,Chưa làm
+P3 · Tổng quát hoá,12,Thí nghiệm E1 của thiết kế embedding (leave-one-out trên ảnh thật),Có nên giữ hướng embedding không,"Không; chạy song song được",Rẻ,Chưa làm
