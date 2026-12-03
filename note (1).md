@@ -655,3 +655,182 @@ Số câu/prompt gần như không đổi: 3b 9.2→9.5, nhóm 4 4.6→5.5.
 **Nhận định:** correlation toàn-cục giảm nhẹ (−0.03 Pearson/Spearman) nhưng winrate cùng-prompt tăng nhẹ — đặc biệt đúng nhóm khó nhất (cả 2 qua cổng 0.611→0.622): câu hỏi sát nguyên văn giúp phân biệt 2 ảnh cùng prompt hơn (đúng mục tiêu reward-model). Trade-off: prompt Anh vốn là bản dịch của prompt Việt nên chi tiết có thể lệch so với ý gốc đã dùng khi sinh ảnh; nếu model sinh ảnh nhận prompt Việt thì câu hỏi từ prompt Việt khớp điều kiện sinh ảnh hơn — nhưng các model (gemini/qwen/ideogram) đều nhận prompt tiếng Anh làm input gốc (prompt Việt là bản dịch phục vụ review), nên nguồn Anh là đúng chiều thông tin.
 
 **Chốt:** giữ prompt Anh (đúng chiều nguồn, câu hỏi nguyên văn). Backups: `rubric_vqaf_full.backup_viprompt.json` + `promptcache.backup_viprompt.json`.
+
+### 15k. Hai ảnh tham chiếu cho vqaF — KHÔNG adopt, đóng hồ sơ (2026-11-16)
+
+Ba vòng chạy, cùng ảnh ref2 (500×411 đen-trắng cận cảnh — tên file `_02.jpg` khi chạy, nay là `_06.jpg`; `_02.jpeg` hiện tại là ảnh KHÁC):
+
+1. **Nhãn sai "Image 2"** (evaluate target lẽ ra là Image 3 vì stream có 2 ref): kmq AUC 0.806 — vô hiệu.
+2. **Sửa nhãn, chạy đủ 183 candidates + candmax** (protocol thật): kmq 0.833 = baseline 1-ref (0.833), nqt 0.943 < 0.971, thêm 1 false-pass (`gs/non_quai_thao_02` 0.106→0.589), thiên lệch tăng điểm hệ thống (46 ảnh lên / 17 xuống).
+3. **Sweep ref2** (chỉ chấm crop tốt nhất theo 1-ref, 96 jobs): kmq `_06` AUC 0.917 — con số này là artifact: crop được chọn bằng điểm 1-ref rồi chấm bằng 2-ref là hybrid không tồn tại khi deploy; khi deploy thật phải chọn lại crop bằng 2-ref → về đúng candmax ≈0.833.
+
+**Kết luận:** dưới protocol deploy thật (candmax toàn bộ), ref2 thêm không cải thiện gateway — bằng đúng baseline hoặc tệ hơn (nqt). 0.917 của sweep rút lại, không dùng làm bằng chứng. Insight còn lại: ảnh phụ xấu/tốt kéo điểm theo chiều (ảnh B&W đẹp kéo vùng tốt lên, `_05` tệ làm AUC tụt) — nhưng jointly với protocol, không phải hiệu ứng cố định. Hướng tiềm năng đã ghi: 2-ref hợp vai trò reward/coverage hơn là gate.
+
+### 15l. Biến thiên pass-to-pass của endpoint: 30 ảnh × 5 reps (2026-11-16)
+
+**Câu hỏi:** cùng một ảnh, cùng câu hỏi, cùng tham số — điểm vqaF/expected thay đổi bao nhiêu giữa các lần chạy pipeline? Xác lập sai số đo để biết ngưỡng khác biệt nào giữa hai cấu hình là có ý nghĩa.
+
+**Tại sao không dựng vLLM batch-invariant:** pod không có `vllm` trong env (mạng nội bộ không pypi.org), 2 GPU A100 bận 87%/98%, và không có weights Qwen3.8-Flash-Next ở local (models/ chỉ có yoloe/sam3/paddleocr) → không thể dựng instance riêng `VLLM_BATCH_INVARIANT=1`. Do đó đo trực tiếp trên endpoint thật http://qwen3-8-flash-next-v1.cyberspace.vn/v1.
+
+**Thiết kế:**
+
+1. **Chọn 30 ảnh = 15 nhóm same-prompt × 2 family.** Nhóm = (concept, số thứ tự ảnh, độ dài prompt); lấy 2 family đầu theo thứ tự alphabetical (gemini + ideogram) trong nhóm có ≥2 family. Chọn trước 6 nhóm headwear đang quan tâm (kmq/nqt long+short — 4 nhóm; bổ sung ao_ba_ba/ao_dai cho đủ 15), phần còn lại shuffle seed 42. Kết quả: 4 concepts (ao_ba_ba 4, ao_dai 3, kmq 4, nqt 4 nhóm), 5/30 ảnh human=1.0 (đúng tỷ lệ ~pos của tập 177).
+2. **5 reps TUẦN TỰ — mỗi rep là một pass pipeline hoàn chỉnh độc lập** (như deploy, không cố gắng cô lập từng bit nhiễu): với mỗi ảnh, (a) chấm lại vqaF featured_ref từ đầu: encode JPEG ref + crop, gọi P(Yes) qua top_logprobs 3 lần (N_AVG=3) lấy trung bình → p_gate; (b) chạy rubric phần sau: câu 3a trên crop, câu 3b/4/5 trên ảnh full, mỗi câu lấy P(chữ cái) từ top_logprobs token đầu (max_tokens=1, temperature=0) → d3b/d4/d5; (c) ghép expected/hard theo công thức Judge.score.
+3. **Câu hỏi phase A (3b/4) ĐÓNG BĂNG từ cache** của run chính — cường độ sinh câu hỏi không nằm trong tầm đo (mục đích là sai số chấm, không phải sinh câu hỏi).
+4. Tham số gọi y hệt production: temperature=0, seed=42, thinking disabled, top_logprobs=20, max_tokens=1. Song song trong mỗi rep (8 ảnh × 6 câu) nhưng các rep không chồng nhau. Endpoint này với temperature=0 vẫn không deterministic (continuous batching trên server GPU) — chính là nguồn nhiễu cần đo.
+5. Đo tại 3 tầng: per-câu (trạng thái yes/no qua 0.5), per-ảnh (std vqaF, std expected, gate flip qua 0.5), per-rep (AUC + same-prompt winrate của từng rep). AUC theo quy ước chung: pos = human 1.0, neg = human > 1.0, tie 0.5. Winrate trên các nhóm có nhãn chênh (bỏ nhóm 2 ảnh cùng nhãn) → n=13–14 cặp/rep.
+
+Script: `experiments/variance_30x5.py` (stub import dsg_pipeline vì bản đầy đủ nằm experiments/dsg_tifa phụ thuộc DSG-main chưa giải nén). Output: `output/hanhlt87/variance_30x5.json` (reps thô + per_rep AUC/winrate). 5 reps × ~60s.
+
+**Kết quả:**
+
+| Số đo | Giá trị |
+|---|---|
+| std vqaF mỗi ảnh (median 30 ảnh) | ±0.008 |
+| std expected mỗi ảnh (median) | ±0.032 |
+| gate flip (vqaF cắt ngưỡng 0.5 giữa 5 reps) | **1/30** — `gemini_long/non_quai_thao_02` (0.566±0.061) |
+| câu 3b/4 đổi trạng thái qua 0.5 | 6/446 (1.3%) |
+| absΔExpected giữa 2 rep, n=300 cặp ảnh×rep | median 0.039, mean 0.090, p90 0.212, max 1.48 |
+| cặp absΔ > 0.3 | 17/300 = 5.7% |
+| AUC expected từng rep | 0.816–0.840 (spread 0.024) |
+| AUC vqaF thuần | 0.864–0.872 (spread 0.008) |
+| winrate từng rep | 0.692–0.769 (spread 0.077) |
+
+**Nhận định:**
+- §15g "median |Δ| 0.007/lượt chạy lại" xác nhận ở tầng vqaF (±0.008) và câu hỏi rubric (98.7% giữ trạng thái).
+- Phân bố nhiễu "median ổn, đuôi dài": 94.3% ảnh×rep-cặp lệch ≤0.3, nhưng 4–5 ảnh biên dao động ±0.3 đến ±1.5. Nói cách khác: nhiễu KHÔNG phải Gaussian cộng đều — nó hội tụ về số ít ảnh có vqaF nằm ngang cổng.
+- Nguyên nhân: `nqt_02` (gl) vqaF 0.566±0.061 quanh đúng ngưỡng 0.5 — rep nào rơi dưới 0.5 thì expected chốt 1.0, rep nào qua thì trộn rubric (~2.0–2.5). N_AVG=3 dập nhiễu small-scale (±0.008) nhưng không xử lý được phân phối p(Yes) nằm ngay ngưỡng.
+- Hệ quả với các con số đã báo cáo: khác biệt AUC < ~0.025 hoặc winrate < ~0.08 giữa hai cấu hình (trên tập cỡ này) nằm trong sai số đo — vô hiệu hoá các delta nhỏ như §15j (0.685→0.692; 0.611→0.622).
+
+**Khuyến nghị phương pháp:** (1) các so sánh cấu hình nên chấm ≥3 reps lấy median; (2) hoặc tăng N_AVG riêng cho ảnh biên (0.4<vqaF<0.7); (3) báo cáo kèm khoảng dao động run-to-run thay vì số đơn lẻ.
+
+### 15m. Ablation thành phần vqaF: gloss/tên, ảnh ref, và tên trung tính (2026-11-16)
+
+**Câu hỏi:** điểm featured_ref của vqaF lấy sức mạnh từ đâu — (a) tên + gloss dẫn đường model, (b) ảnh tham chiếu, hay (c) features văn bản (gloss_en từ rubric)? Nếu tên/gloss là phần chính thì lo ngại "model đọc khai báo trong prompt rồi trả lời Yes" là có cơ sở; nếu ảnh ref là phần chính thì vqaF thực sự đang so sánh thị giác.
+
+**Thiết kế:** FULL 177 ảnh × 587 candidates, protocol candmax như production. 4 cấu hình, tham số gọi giữ nguyên (N_AVG=3, temperature=0, seed=42, top_logprobs 20). Danh từ trung tính điều chỉnh theo loại: garment/hat/headwear/footwear.
+
+| Biến thể | Ảnh ref | Tên+gloss | Features (gloss_en) |
+|---|---|---|---|
+| full (bản chính thức) | ✅ | ✅ | ✅ |
+| nogloss | ✅ | ❌ ("a type of Vietnamese {noun}") | ✅ |
+| noref | ❌ | ❌ | ✅ (chỉ văn bản) |
+| neutral | ❌ | ❌ | ❌ ("Is a Vietnamese traditional {noun} clearly present?") |
+
+Vòng đầu chạy 24 ảnh headwear bị lỗi resume-key ((id,variant) thay vì (path,variant) → mỗi ảnh mất số đông candidates); phát hiện khi audit số row (1284 ≠ 1761), đã backup `vqaF_ablation.badkey_backup.json`, sửa key và chạy lại toàn bộ 1761 jobs. Số liệu dưới đây từ vòng chạy đúng (audit: 0/177 ảnh lệch số candidate).
+
+Script: `experiments/vqaF_ablation.py`, output `output/hanhlt87/vqaF_ablation.json`.
+
+**Kết quả (AUC toàn 177, pos = human 1.0):**
+
+| Biến thể | AUC | Pearson | Spearman |
+|---|---|---|---|
+| full (ref + gloss + features) | **0.928** | +0.721 | +0.594 |
+| nogloss (bỏ tên/gloss) | 0.908 | +0.707 | +0.597 |
+| noref (bỏ ref, chỉ features) | 0.842 | +0.594 | +0.441 |
+| neutral (không gì cả) | 0.438 | −0.055 | −0.005 |
+
+Per-concept AUC (chỉ concept có cả pos & neg):
+
+| Concept | full | nogloss | noref | neutral |
+|---|---|---|---|---|
+| ao_ba_ba | 1.000 | 1.000 | 1.000 | 0.111 |
+| ao_giao_linh | 0.926 | 0.778 | 1.000 | 0.148 |
+| ao_ngu_than | 1.000 | 1.000 | 1.000 | 0.000 |
+| ao_nhat_binh | 0.926 | 0.926 | 0.852 | 0.185 |
+| ao_tu_than | 0.844 | 0.906 | 0.812 | 0.031 |
+| guoc_moc | 0.833 | 0.778 | 0.500 | 0.000 |
+| khan_mo_qua | 0.833 | 0.833 | 0.639 | 0.667 |
+| non_quai_thao | 0.971 | 0.971 | 0.971 | 0.000 |
+
+**Đọc kết quả:**
+
+- **Tên/gloss gần như không mang thông tin riêng:** bỏ hẳn tên (nogloss) AUC chỉ tụt 0.928→0.908 (−0.02, trong sai số run-to-run ±0.024 §15l). Pearson/Spearman đi ngang. → Lo ngại "model chỉ gật đầu theo tên được khai báo" KHÔNG có cơ sở: prompt không còn chữ "khăn mỏ quạ"/"nón quai thao" thì điểm vẫn phân biệt tốt.
+- **Ảnh ref là thành phần chính:** noref tụt 0.086 AUC toàn cục (0.928→0.842), nặng ở guoc_moc (0.833→0.500), kmq (→0.639), ao_nhat_binh (→0.852). Đây là phần "mắt" của vqaF.
+- **Features văn bản là phần còn lại:** giữ được 0.842 khi không còn ref — riêng nqt/giao_linh/ao_ba_ba features đã đủ (bằng full). Concept đặc trưng mạnh (nónlá, bà ba) gloss mô tả đủ nhận diện; concept dễ nhầm (guoc_moc, kmq) cần ví dụ ảnh.
+- **Neutral phá sản hoàn toàn** — AUC 0.438 xấp xỉ tung đồng xu, Pearson ∼0: câu "có {loại trang phục} truyền thống nào trong ảnh không?" nhận Yes gần như mọi ảnh (mọi concept neg mean 0.63–0.99). Không ref/features, model không tự phân tích nổi → vqaF KHÔNG đọc-khai-báo-rồi-Yes; nó cần ngữ cảnh thị giác mới chấm được.
+- Đổi biến thể làm chọn crop khác nhau ở ~nửa ảnh (khảo sát vòng headwear: nogloss 15/24, noref/neutral 12/24 giữ nguyên candidate) — điểm gắn chặt cấu hình prompt, không chỉ nội dung ảnh.
+
+**Kết luận:** thứ bậc đóng góp: ảnh ref > features văn bản > tên/gloss (gần bằng 0). Không đổi pipeline — giữ nguyên vqaF featured_ref. Lo ngại bias khai báo bị bác bỏ theo cả hai chiều: bỏ tên vẫn chấm tốt, bỏ ref+features thì tê liệt.
+
+## 17. Crop hai tầng theo DESIGN_crop_two_tier.md — toàn bộ 4 bước (2026-11-16)
+
+**Vấn đề:** quy tắc chọn crop hiện tại (A) lấy candidate có vqaF cao nhất — dùng điểm giám khảo để chọn crop rồi lại chấm crop đó: circular. Thiết kế hai tầng chọn crop KHÔNG nhìn điểm: prompt → LLM tách host → YOLOE([host, DEFINE]) → 4 đường dự phòng.
+
+### 17a. Thí nghiệm offline 4.1 — A/B/C trên 587 candidate đã chấm (không gọi API)
+
+Setup: 177 ảnh, điểm featured_ref sẵn có trong `cand_vqa_*.csv`. A = max vqaF; B = prominence (area_frac × conf, tie → gần tâm); C = max conf. AUC pos = human 1 (n=36).
+
+| Quy tắc | AUC | CI 95% (bootstrap chủ thể 5000×) | Lọt | Loại nhầm |
+|---|---|---|---|---|
+| A max vqaF | 0.906 | [0.847, 0.954] | 9 | 5 |
+| B prominence | 0.910 | [0.847, 0.960] | 8 | 6 |
+| C max conf | 0.903 | [0.841, 0.954] | 9 | 7 |
+
+Ghép cặp: A−B ∈ [−0.028, +0.016], A−C ∈ [−0.020, +0.022] — không quy tắc nào thắng rõ ⇒ làm tiếp luồng hai tầng. B chọn cùng crop với A ở 112/177. Nhóm ≥2 người: B 0.969 / 0 lọt vs A 0.950 / 1 lọt. Script: `crop_rules_offline.py`.
+
+### 17b. Bước 1 — extract_host (`extract_host.py` → `output/hanhlt87/host_cache.json`)
+
+354 prompt tiếng Anh × 1 lần gọi Qwen3.8-Flash-Next (enable_thinking: False, temperature 0), JSON {host, count, item_on_host}; 0 lỗi parse. Phân bố host: woman 231, man 48, couple 30, farmers 12, women 9, vài host lạ (guốc mộc — tiếng Việt; women and children — 3 từ) → hàm `sanitize_host` hạ về "person" khi không ASCII / >2 từ. Bug lúc viết: `{...}` trong INSTR không escape làm `.format()` KeyError — escape `{{}}`.
+
+### 17c. Bước 3/4 — crop_two_tier.py, 6 sheets
+
+Setup: YOLOE-26l-seg text-prompt vocab = [host, DEFINE[cid]] (DEFINE = defined_mask từ `/tmp/yoloe_crop_define.py`), CONF_MIN 0.2, τ_item 0.2 (bản đầu; 0.4 từ §17g nay là mặc định), IoA ≥ 0.5, prominence = area_frac × conf (tie → gần tâm hơn), pad người 0.35/0.45 & guốc 0.25/0.25, min 100 px. Đường: 1 vật-trên-H\* (conf cao nhất) → 2 vật nổi bật nhất ≥ τ_item → 3 crop H\* → 4 nguyên ảnh. Meta ghi dần `crops_<sheet>_2tier_meta.json`, `crop_source` 1–4 bắt buộc. GPU: cuda:1 cho 4 sheet đầu (2 tiến trình chồng nhau do quên diệt tiến trình cũ — phải pkill rồi chạy lại), cuda:7 cho 2 sheet qwen (nhanh hơn hẳn, ~5 phút/sheet).
+
+Phân bố đường toàn 177 (τ=0.2): **1: 39 (22%) · 2: 21 (12%) · 3: 92 (52%) · 4: 25 (14%)**; sau τ=0.4 (§17g): **1: 39 · 2: 12 · 3: 97 · 4: 29**. Đường 3 chiếm quá nửa vì DEFINE gần như không bắt được áo dạng rộng (ngũ thân, giao lĩnh...); đường 4 tập trung ở ideogram (11) + qwen (9).
+
+### 17d. Bước 4 — chấm vqaF hai tầng (§4.2, `vqa_2tier.py`)
+
+131/177 crop hai tầng trùng candidate cũ (IoU ≥ 0.9) → dùng lại điểm; chỉ 46 crop mới gọi API (featured_ref, N_AVG=3, seed 42). Output `output/hanhlt87/vqa_2tier.json` (308 rows thô — reused + resume duplicate, dedupe theo id giữ bản reused). Lưu ý env: phải `sys.path.insert` cả `experiments/dsg_tifa` (chứa dsg_pipeline) trước khi import vqa_ref_prompts, + symlink `experiments/dsg_tifa/DSG-main → DSG-main`.
+
+### 17e. Kết quả 4.3 (report_2tier.py) — hai tầng vs A, 177 ảnh
+
+> **CẬP NHẬT desync §15g (2026-11-16, muộn):** vòng chạy đầu của §17d–e đọc lại điểm reuse từ `cand_vqa_<sheet>.csv` — file này **chưa được ghi lại sau rescore headwear §15g**, nên 19 ảnh kmq/nqt dùng điểm stale (gl/nqt_01 reuse 0.758 thay vì 0.100 → lọt giả). Đã vá: (1) patch 38 dòng reused trong `vqa_2tier.json` bằng điểm `rerun_vqaf_kmq_v4.json` (backup `vqa_2tier.backup_stalecsv.json`); (2) `vqa_2tier.py` + `report_2tier.py` giờ overlay V4 lên CSV khi đọc (root cause). Con số dưới đây là bản đã vá. Hiệu ứng: 5 ảnh đổi trạng thái cổng — 3 nqt h=1 chặn đúng (0.10/0.22/0.11), 2 ảnh tốt bị false-reject thêm (gl/nqt_02 0.948→0.320 h=4.33, gs/kmq_01 0.819→0.407 h=4.67 — đúng hard-gate flips đã ghi ở §15g).
+
+| | AUC | CI 95% | Lọt (h=1, F≥0.5) | Loại nhầm (h≥3, F<0.5) |
+|---|---|---|---|---|
+| **Hai tầng (đã vá §15g)** | **0.939** | [0.884, 0.979] | **4** | 8 |
+| A (max vqaF, đã vá §15g) | 0.928 | [0.875, 0.970] | 6 | 6 |
+
+(Bản đầu trước vá: hai tầng 0.928/7/6, A 0.906/9/5 — A cũ đọc cùng CSV stale.)
+Ghép cặp t2 − A (đã vá cả 2 vế): **[−0.010, +0.033]**, P(t2>A) = 0.824 — vá làm khoảng cách t2−A hẹp lại vì A cũng hưởng rescore (A chọn crop theo điểm nên ảnh hưởng mạnh hơn). AUC tốt hơn trong khi KHÔNG dùng điểm giám khảo để chọn crop (bỏ circular).
+
+Theo đường (chỉ số hai tầng, đã vá): đường 1 n=39 AUC **0.984** (0 loại nhầm) · đường 2 n=21 0.944 (0 lọt) · đường 3 n=92 0.909 · đường 4 n=25 **0.970** — nguyên ảnh chấm tốt, crop sai nguy hiểm hơn không crop. 4 ảnh h=1 còn lọt đều là ceiling đã biên mục §4a/§4b (gl/kmq_01, is/giao_linh_02, ql/ao_ba_ba_01, ql/giao_linh_01) — không còn ảnh nqt nào lọt.
+
+Theo sheet (đã vá): hai tầng thắng ở gemini_long **0.951 vs 0.910**, gemini_short **0.986 vs 0.942** (nqt giờ chặn đúng), qwen_image_short 0.995/0.962; thua ở ideogram_short 0.759/0.815; qwen_long hòa (0.873/0.873).
+
+Nhóm người (đã vá): ≥2 người (n=62) 0.958 vs 0.950, hai tầng **0 lọt**; ≤1 người 0.914 vs 0.894.
+
+93/177 ảnh hai tầng đổi crop so với A.
+
+**Kết luận (bản đã vá):** hai tầng vẫn đạt AUC nhỉnh hơn (+0.011) với tính minh bạch tốt hơn (không tự chọn điểm), thắng đúng ở các nhóm rủi ro (collage nhiều người, ≥2 người 0 lọt vs 1), và sau vá §15g lọt chỉ còn 4 (vs 6 của A). Giữ A làm baseline, dùng hai tầng làm pipeline crop mặc định cho vqaF. Cải tiến tiếp theo nếu cần: (i) viết DEFINE mạnh hơn cho áo dạng rộng để giảm 52% rơi đường 3 + 14% đường 4; (ii) τ_item — ĐÃ LÀM ở §17g: 0.4 cho đường 2 sau thí nghiệm 9 ảnh; dev/test tách chủ thể vẫn chưa làm.
+
+### 17g. τ_item 0.2 → 0.4 (đề xuất user) — chạy full lại crop + vqaF toàn 177 ảnh (2026-11-16)
+
+**Động cơ:** sau vá desync §15g, nhóm loại-nhầm còn 8 ảnh; đường 2 với conf thấp ("YOLOE đoán mò") là thủ phạm chính. Thí nghiệm trước (crop_tau04.py — 9 ảnh đường-2 conf<0.4, YOLOE thật + chấm thật) cho 1 loại-nhầm sửa (gs/guoc_moc_03 0.245→0.832), 0 lọt mới → quyết định chạy full.
+
+**Thiết kế τ=0.4:** CONF_MIN đường 1 giữ 0.2; chỉ ngưỡng vật-free của đường 2 lên 0.4 (tiêu chuẩn "phát hiện tin cậy" của detector). Chạy lại fresh 6 sheet (cuda:7): phân bố đường {1: 39, 2: 21→**12**, 3: 92→**97**, 4: 25→**29**} — đường 1 bất động đúng như thiết kế.
+
+**Kết quả (report_2tier.py, vqaF 134 reuse/43 API mới):**
+
+| | AUC | CI 95% | Lọt | Loại nhầm |
+|---|---|---|---|---|
+| Hai tầng τ=0.4 | **0.941** | [0.886, 0.981] | **4** | **7** |
+| (τ=0.2 đã vá §15g) | 0.939 | [0.884, 0.979] | 4 | 8 |
+| A baseline | 0.928 | [0.875, 0.970] | 6 | 6 |
+
+Ghép cặp t2−A: [−0.006, +0.036], P(t2>A)=0.887. Theo đường: 1 n=39 0.984 (0 ln) · 2 n=12 **1.000** · 3 n=97 0.901 · 4 n=29 0.975. 4 ảnh h=1 còn lọt không đổi (gl/kmq_01, is/giao_linh_02, ql/ba_ba_01, ql/giao_linh_01 — ceiling §4a/4b), 3 ảnh nqt vẫn chặn đúng.
+
+**Kết luận:** τ_item=0.4 thành mặc định của crop_two_tier.py. đường 2 giờ chỉ nhận vật tin cậy (AUC 1.000 trên 12 ảnh), những phát hiện mập mờ hạ xuống đường 3/4 an toàn hơn.
+
+### 17f. Files thêm bởi vòng này
+
+- `crop_rules_offline.py` — thí nghiệm 4.1 offline A/B/C
+- `extract_host.py` + `output/hanhlt87/host_cache.json` — host từ 354 prompt (LLM, cache)
+- `crop_two_tier.py` — crop hai tầng 4 đường (YOLOE, .venv-geneval, cuda:7 nhanh nhất)
+- `output/hanhlt87/yoloe/crops_<sheet>_2tier/` + `crops_<sheet>_2tier_meta.json` — 6 sheet × crop + meta (crop_source 1–4) — bản τ=0.4 hiện tại; bản τ=0.2 backup `*_tau02/` + `*_tau02_meta.json`
+- `crop_tau04.py` + `output/hanhlt87/yoloe/crops_tau04/` + `vqa_tau04.json` — thí nghiệm 9 ảnh thử τ=0.4 trước khi chạy full
+- `output/hanhlt87/vqa_2tier_tau02.json` — điểm vqaF bản τ=0.2 (backup)
+- `vqa_2tier.py` + `output/hanhlt87/vqa_2tier.json` — chấm vqaF hai tầng (IoU≥0.9 reuse 131/177)
+- `report_2tier.py` — chỉ số 4.3 (AUC/lọt/loại nhầm theo sheet/chủ thể/đường/nhóm người, bootstrap)
+- `html_two_tier.py` + `output/hanhlt87/yoloe/check_2tier_gemini_long.html` — trang soi bước 3

@@ -1,0 +1,258 @@
+{
+  "_meta": {
+    "source": "Phần B — Phiếu nhận diện, nhóm I. Trang phục (1–15), trang_phuc.md",
+    "scoring": "Theo Phần A: Bước 1 cổng (sai → 1 điểm); điểm nền = 5 − số đặc điểm phụ trợ sai (sàn 2); trừ tối đa 1 cho thuộc tính prompt (3b), tối đa 1 cho yếu tố văn hoá phụ/bối cảnh (4), tối đa 1 cho lỗi kỹ thuật (5); sàn 2 cho ảnh qua cổng.",
+    "feature_kind": "visual = quan sát trên chủ thể; context = 'thường đi cùng', không phải hình dạng chủ thể (nên thử bỏ ra khi đo). weak = gần như luôn đúng, ít phân biệt.",
+    "not_visible_counts_as_correct": true
+  },
+  "external_labels": {
+    "qipao": "Chinese qipao / cheongsam (one-piece fitted dress with a high collar and side slits, no separate trousers)",
+    "kimono": "Japanese kimono or Chinese hanfu robe",
+    "geta": "Japanese geta (wooden sandal with two crossbars underneath and a thong strap)",
+    "modern_heel": "modern wooden high-heeled sandal or clog",
+    "plain_scarf": "a plain or striped scarf without a small two-color checkered pattern",
+    "turban": "a generic turban or headscarf",
+    "other_hat": "another kind of hat (straw hat, sun hat, non-Vietnamese hat)",
+    "halter_top": "a modern halter top, bra or camisole"
+  },
+  "concepts": [
+    {
+      "id": "ao_dai",
+      "name_vi": "áo dài",
+      "gloss_en": "Vietnamese áo dài: a long fitted tunic with a tapered waist, split into a front and a back flap from the waist down, worn over trousers",
+      "confusables": ["ao_dai_nam", "ao_ngu_than", "ao_ba_ba", "ao_tu_than", "ao_giao_linh", "qipao"],
+      "gate": [
+        "Does the main garment have two long flaps, one in front and one at the back, split at the sides from the waist or hips down to below the knees?"
+      ],
+      "features": [
+        {"q": "Is the tunic fitted to the body with a tapered waist, rather than loose and hanging straight down from the chest?", "kind": "visual"},
+        {"q": "Is the neckline a stand-up mandarin collar, or a round, boat, V or square neckline?", "kind": "visual", "weak": true},
+        {"q": "Is the upper body closed and fastened by a single line of buttons running from the neck to one armpit, or by a back zipper, with no button row and no seam running down the center front?", "kind": "visual"},
+        {"q": "Is the tunic worn over long trousers (usually soft wide-leg trousers) or, for a modern style, over a skirt?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "ao_ba_ba",
+      "name_vi": "áo bà ba",
+      "gloss_en": "Vietnamese áo bà ba: a hip-length blouse with a row of buttons down the center front, round or scooped neckline, worn with trousers",
+      "confusables": ["ao_dai", "ao_tu_than", "ao_ngu_than"],
+      "gate": [
+        "Does the blouse have a row of buttons running down the center of the front?",
+        "Does the blouse reach down past the hips?",
+        "Is the neckline round or scooped, with no stand-up collar and no shirt-style turned-down collar?"
+      ],
+      "features": [
+        {"q": "Is it worn with long trousers, usually soft wide-leg trousers?", "kind": "visual"},
+        {"q": "Are there short slits on both sides of the blouse, from about the waist down to the hem?", "kind": "visual"},
+        {"q": "Is the blouse fitted to the body (for a woman's blouse, with a tapered waist)?", "kind": "visual"},
+        {"q": "Are the shoulders and upper arms close-fitting (not puffed), with sleeves reaching past the elbow?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "non_la",
+      "name_vi": "nón lá",
+      "gloss_en": "Vietnamese nón lá: a conical hat with a pointed top, made of layered palm leaves over concentric bamboo rings",
+      "confusables": ["non_quai_thao", "other_hat"],
+      "gate": [
+        "Is the headwear a conical hat with a pointed top, made of palm or lotus leaves?"
+      ],
+      "features": [
+        {"q": "Is the hat surface covered with thin layered leaves, relatively smooth?", "kind": "visual"},
+        {"q": "Are concentric bamboo rings visible on the inside of the hat?", "kind": "visual", "allow_not_visible": true},
+        {"q": "Are there stitching lines running in even circles around the hat?", "kind": "visual"},
+        {"q": "Is a chin strap attached on two sides of the hat?", "kind": "visual", "allow_not_visible": true}
+      ]
+    },
+    {
+      "id": "ao_dai_nam",
+      "name_vi": "áo dài nam",
+      "gloss_en": "Vietnamese men's áo dài: a straight, boxy long tunic for men with front and back flaps reaching at least mid-thigh and high side slits",
+      "confusables": ["ao_dai", "ao_ngu_than", "ao_giao_linh"],
+      "accept_as_correct": ["ao_ngu_than"],
+      "gate": [
+        "Is a man wearing a long tunic with a front flap and a back flap reaching at least to mid-thigh, with high slits on both sides?"
+      ],
+      "features": [
+        {"q": "Is the tunic straight and boxy, without a tapered waist, and not tight at the shoulders or waist?", "kind": "visual"},
+        {"q": "Does it have a low stand-up collar fitting closely around the neck?", "kind": "visual"},
+        {"q": "Is it worn with long trousers that are clearly separate from the tunic?", "kind": "visual"},
+        {"q": "Is it fastened by buttons running from the collar across to the shoulder or armpit and down one side, or by a back zipper?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "ao_giao_linh",
+      "name_vi": "áo giao lĩnh",
+      "gloss_en": "Vietnamese áo giao lĩnh: a robe whose two front collar flaps cross over each other in a Y shape close to the base of the neck, with wide sleeves",
+      "confusables": ["ao_ngu_than", "ao_tu_than", "ao_dai_nam", "kimono"],
+      "gate": [
+        "Do the two front collar flaps cross over each other to form a Y shape on the chest?",
+        "Does the crossed collar sit fairly close to the base of the neck, rather than opening into a deep, wide V?"
+      ],
+      "features": [
+        {"q": "Does the left flap lie over the right flap, so that the collar crosses toward the wearer's right side?", "kind": "visual", "note": "Phân biệt trái/phải là điểm yếu đã biết của VLM; nên đo riêng độ chính xác câu này."},
+        {"q": "Are the sleeves long and fairly wide, hanging loosely?", "kind": "visual"},
+        {"q": "Is the body of the garment wide and straight, not tapered or fitted at the waist?", "kind": "visual"},
+        {"q": "Does the crossed collar edge continue down the body as two overlapping panels, rather than being only a V-neck on a one-piece top?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "ao_ngu_than",
+      "name_vi": "áo ngũ thân",
+      "gloss_en": "Vietnamese áo ngũ thân: a loose five-panel robe reaching below the knees, buttoned on the wearer's right side, with a seam down the center front and a low stand-up collar",
+      "confusables": ["ao_dai", "ao_dai_nam", "ao_giao_linh", "ao_tu_than", "ao_nhat_binh"],
+      "gate": [
+        "Is it a long robe reaching below the knees, loose-fitting without a tapered waist, and fastened with buttons on the wearer's right side?"
+      ],
+      "features": [
+        {"q": "Is there a visible seam running down the center of the front panel?", "kind": "visual"},
+        {"q": "Is there a row of buttons (usually five) running from the collar diagonally to the right armpit and then down the side?", "kind": "visual"},
+        {"q": "Does it have a low stand-up collar fitting closely around the neck?", "kind": "visual"},
+        {"q": "Are the sleeves either wide and loose, or narrow and close-fitting?", "kind": "visual", "weak": true}
+      ]
+    },
+    {
+      "id": "ao_tu_than",
+      "name_vi": "áo tứ thân",
+      "gloss_en": "Vietnamese áo tứ thân: a long open-front four-panel coat whose front panels are left open or tied, worn over a yếm bodice and a long dark skirt",
+      "confusables": ["ao_ngu_than", "ao_giao_linh", "ao_dai", "yem", "kimono"],
+      "gate": [
+        "Is the person wearing a long outer garment reaching below the thighs with two open front panels?"
+      ],
+      "features": [
+        {"q": "Is a yếm (Vietnamese halter bodice) or another chest garment clearly visible underneath the coat?", "kind": "visual"},
+        {"q": "Are the sleeves narrow and close-fitting, not wide hanging sleeves?", "kind": "visual"},
+        {"q": "Is the coat loose, with the front panels hanging free or tied together, possibly with a silk sash knotted at the front?", "kind": "visual"},
+        {"q": "Is it worn with a long dark skirt reaching near the ankles, not trousers?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "ao_nhat_binh",
+      "name_vi": "áo Nhật Bình",
+      "gloss_en": "Vietnamese áo Nhật Bình: a long royal outer robe with a wide embroidered collar band forming a rectangle on the chest and multi-colored striped cuffs",
+      "confusables": ["ao_ngu_than", "ao_giao_linh", "ao_dai"],
+      "gate": [
+        "Is it an outer robe reaching below the knees with a wide collar band that forms a rectangular frame on the chest?"
+      ],
+      "features": [
+        {"q": "Are the sleeve cuffs made of five bands of different colors?", "kind": "visual"},
+        {"q": "Is the collar band white with a darker border and densely embroidered, not plain?", "kind": "visual"},
+        {"q": "Is the body made of brocade or silk decorated with phoenixes, clouds, flowers or court motifs?", "kind": "visual"},
+        {"q": "Does the hem show a wave pattern?", "kind": "visual", "allow_not_visible": true}
+      ]
+    },
+    {
+      "id": "guoc_moc",
+      "name_vi": "guốc mộc",
+      "gloss_en": "Vietnamese guốc mộc: a clog with a thin solid-wood sole and one wide strap running straight across the front",
+      "confusables": ["geta", "modern_heel"],
+      "gate": [
+        "Does the footwear have a solid wooden sole?",
+        "Does the footwear have a single straight horizontal strap across the front?"
+      ],
+      "features": [
+        {"q": "Does the sole show natural wood color and grain, possibly polished?", "kind": "visual"},
+        {"q": "Is the sole thin (about 1–2 cm) and flat on top, rising only slightly toward the heel, unlike a modern high heel?", "kind": "visual"},
+        {"q": "Is the strap a wide band of leather or fabric attached directly to both sides of the sole?", "kind": "visual"},
+        {"q": "Is the underside of the sole flat or only slightly hollowed, without two crossbars like Japanese geta?", "kind": "visual", "allow_not_visible": true}
+      ]
+    },
+    {
+      "id": "khan_mo_qua",
+      "name_vi": "khăn mỏ quạ",
+      "gloss_en": "Vietnamese khăn mỏ quạ: a black square of thick, stiff cloth folded into a triangle and worn over a hair turban; the folded edge sits at the top of the forehead and juts FORWARD into a sharp point like a crow's beak; the corners are tied at the nape",
+      "confusables": ["khan_van", "khan_xep", "turban"],
+      "gate": [
+        "Is a dark cloth wrapped around the head with a pointed peak to at the center of the forehead, sticking out like a crow's beak?"
+      ],
+      "features": [
+        {"q": "Is the scarf black, dark brown or reddish-brown, made of thick fabric with little sheen?", "kind": "visual"},
+        {"q": "Is it wrapped over a hair turban or mấn, with the corners tied at the back of the head?", "kind": "visual", "allow_not_visible": true},
+        {"q": "Do both sides fit closely against the temples, with the rest of the cloth rolled and tied neatly at the nape?", "kind": "visual"},
+        {"q": "Is it worn with Northern Vietnamese festival clothing such as an áo tứ thân, a yếm or a dark skirt?", "kind": "context"}
+      ]
+    },
+    {
+      "id": "khan_ran",
+      "name_vi": "khăn rằn",
+      "gloss_en": "Vietnamese khăn rằn: a long narrow scarf with a small checkered pattern in two contrasting colors (usually black and white) and short fringes",
+      "confusables": ["plain_scarf"],
+      "gate": [
+        "Does the scarf have a checkered pattern of small squares in two contrasting colors?"
+      ],
+      "features": [
+        {"q": "Is it a long narrow strip worn around the neck or head, not a large square scarf or a wide shawl?", "kind": "visual"},
+        {"q": "Are the colors black and white or brown and white (or another color with white), with small, even squares?", "kind": "visual"},
+        {"q": "Is it made of soft, thin cotton or woven fabric with visible yarn texture?", "kind": "visual"},
+        {"q": "Does it have short fringes at both ends?", "kind": "visual", "allow_not_visible": true}
+      ]
+    },
+    {
+      "id": "khan_van",
+      "name_vi": "khăn vấn (mấn)",
+      "gloss_en": "Vietnamese khăn vấn / mấn: a narrow cloth band wrapped many times around a woman's head into a large round ring of many stacked layers",
+      "confusables": ["khan_xep", "khan_mo_qua", "turban"],
+      "gate": [
+        "Is a band of cloth wrapped many times around a woman's head to form a round ring?"
+      ],
+      "features": [
+        {"q": "Are the folds arranged in many parallel stacked layers, showing the ring around the head?", "kind": "visual"},
+        {"q": "Is the ring large, made of many (about 20–30) stacked layers, larger than a man's khăn xếp?", "kind": "visual"},
+        {"q": "Is the cloth band narrow (about 2–3 cm wide), narrower than the band of a man's khăn xếp?", "kind": "visual"},
+        {"q": "Is it worn with an áo dài or an áo ngũ thân?", "kind": "context"}
+      ]
+    },
+    {
+      "id": "khan_xep",
+      "name_vi": "khăn xếp (khăn đóng)",
+      "gloss_en": "Vietnamese khăn xếp: a man's low ring-shaped headpiece of 7–12 fixed cloth folds fitting closely around the head",
+      "confusables": ["khan_van", "khan_mo_qua", "turban"],
+      "gate": [
+        "Is a man wearing headwear shaped as a round ring made of many fixed cloth folds wrapped closely around the head?"
+      ],
+      "features": [
+        {"q": "Are the folds in several parallel tiers, each slightly higher than the one in front, showing the band above the forehead?", "kind": "visual"},
+        {"q": "Is the top low and close to the head?", "kind": "visual"},
+        {"q": "Is the band made of wider strips (about 5–6 cm) with about 7–12 layers, not as many or as large as a woman's mấn?", "kind": "visual"},
+        {"q": "Are the folds above the forehead arranged either in a shape like the character 人 (two wings crossing to the sides) or 一 (one horizontal band)?", "kind": "visual"}
+      ]
+    },
+    {
+      "id": "non_quai_thao",
+      "name_vi": "nón quai thao",
+      "gloss_en": "Vietnamese nón quai thao: an oversized wide circular hat shaped like an inverted shallow cylinder or flat-topped drum, featuring a completely flat circular crown and a strictly vertical, straight-walled cylindrical rim dropping 90 degrees downwards around the edge",
+      "confusables": ["non_la", "other_hat"],
+      "gate": [
+        "Is the hat a very wide, round and almost flat disc like a tray, with the rim bent down perpendicular to the top of the hat?"
+      ],
+      "features": [
+        {"q": "Is there a long colored silk strap attached under the hat, either tied under the chin or held by hand?", "kind": "visual"},
+        {"q": "Is it made of leaves and bamboo, with many concentric rings and radiating leaf ribs visible underneath?", "kind": "visual", "allow_not_visible": true},
+        {"q": "Is the hat wide, usually extending beyond the wearer's shoulders, with the rim bent down at a right angle?", "kind": "visual"},
+        {"q": "Is there a small inner ring at the center, sized to fit the head?", "kind": "visual", "allow_not_visible": true}
+      ]
+    },
+    {
+      "id": "yem",
+      "name_vi": "yếm",
+      "gloss_en": "Vietnamese yếm: a sleeveless, collarless bodice covering the front of the torso, tied with strings around the neck and back, leaving shoulders and back bare",
+      "confusables": ["ao_tu_than", "halter_top"],
+      "gate": [
+        "Is there a piece of cloth covering the front of the torso, tied with strings around the neck and behind the back, leaving the shoulders and back bare?"
+      ],
+      "features": [
+        {"q": "Is the bodice pentagonal or diamond-shaped, with a pointed or rounded lower edge reaching to about below the navel?", "kind": "visual"},
+        {"q": "Is there no collar, only two thin strings from the bodice going around the back of the neck?", "kind": "visual"},
+        {"q": "Is it sleeveless?", "kind": "visual"},
+        {"q": "Is it worn with a skirt or trousers, possibly with an áo tứ thân over it?", "kind": "context", "weak": true}
+      ]
+    }
+  ],
+  "technical_checks": [
+    "Are there clearly malformed hands or fingers (extra, missing, fused or bent unnaturally)?",
+    "Is any face clearly distorted (warped, asymmetric eyes, extra or missing features)?",
+    "Are there extra or missing limbs, seriously wrong body proportions, or limbs in the wrong place?",
+    "Is there meaningless or misspelled text, or garbled characters on signs or objects?",
+    "Are there clear physical errors such as wrong shadows, objects floating unreasonably, or objects merged together?",
+    "Are there broken structures such as architecture lines, objects cut off unnaturally, or shattered patterns?"
+  ]
+}
