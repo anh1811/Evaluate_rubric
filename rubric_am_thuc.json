@@ -1,0 +1,1127 @@
+{
+  "_meta": {
+    "version": "v1 (2026-12-10)",
+    "source": "Phần B — Phiếu nhận diện, nhóm Ẩm thực (48–62)",
+    "scoring": "Như rubric trang phục: Bước 1 cổng (sai → 1 điểm); điểm nền = 5 − số đặc điểm phụ trợ sai (sàn 2); trừ tối đa 1 cho 3b, 1 cho 4, 1 cho 5; sàn 2 cho ảnh qua cổng.",
+    "rules_from_phieu": [
+      "Thành phần không có trong prompt nhưng hợp lý với món (thường đi kèm) → không trừ.",
+      "Thành phần không có trong prompt và không hợp lý với món → trừ ở mục lỗi logic (bước 5).",
+      "Thành phần prompt nhắc tới mà không xuất hiện → trừ ở bước 3b.",
+      "Ba luật này cần đưa vào instruction của extract_prompt_checks (sinh câu 3b) và câu kiểm logic bước 5; rubric này không tự thực hiện được."
+    ],
+    "fields": {
+      "gloss_en": "Dùng cho vqaF. Chi tiết nhìn thấy được, xếp theo mức dễ thấy. Không nhắc tên món khác.",
+      "contrast_en": "KHÔNG đưa vào prompt VLM. Tham khảo cho người chấm và khi chọn ảnh vật dễ nhầm để kiểm rubric.",
+      "detect_en": "Truy vấn YOLOE (định vị). Viết mới cho nhóm ẩm thực, chưa kiểm trên ảnh.",
+      "host_hint": "Vật chứa món (bowl, plate, tray, cup, leaf) — gợi ý cho extract_host: với món ăn, host là vật chứa, item_on_host = false.",
+      "gate": "Từ 'đặc điểm bắt buộc' của phiếu, tách thành câu đơn. Câu dạng 'A hoặc B' ở đây là các trạng thái hợp lệ (gói lá hoặc đã cắt), không phải câu luôn đúng. Hiện cổng dùng vqaF, nên trường này chỉ để tham khảo / gate_mc.",
+      "features": "ĐÚNG 4 câu, khớp 1–1 với 4 đặc điểm phụ trợ của phiếu, để so được với nhãn từng tiêu chí của người chấm. 'or' trong câu là danh sách lựa chọn hợp lệ của phiếu ('có ít nhất một trong…').",
+      "features[].separates": "Vật dễ nhầm mà câu tách được; rỗng nếu câu chỉ đo độ đầy đủ của món.",
+      "anti_features": "Câu khẳng định về dấu hiệu SAI (Yes = trừ). Lấy từ các vế phủ định của phiếu ('không phải…', 'không được…'); 'source' trích vế gốc hoặc ghi 'mới'. Không có lựa chọn Not visible.",
+      "weak": "Câu tách yếu hoặc phụ thuộc bối cảnh; nên kiểm trên ảnh thật trước khi dùng.",
+      "gate_allow_not_visible": "Chỉ số các câu gate cần mặt cắt hoặc ly trong suốt; ảnh không có thì không tính sai. Gate để dạng chuỗi cho tương thích rubric_judge."
+    },
+    "notes": [
+      "Một số đặc điểm phụ trợ của phiếu mang tính bối cảnh (bánh chưng/bánh tét 'ngày Tết', cốm 'kèm trà, hoa sen'). Giữ để khớp phiếu, đánh weak.",
+      "allow_not_visible chỉ đặt cho câu cần nhìn mặt cắt hoặc nhìn xuyên ly (bánh chưng, bánh tét, cà phê trứng): bánh nguyên vẹn hay ly không trong thì không thấy được.",
+      "Nhiều câu ghép 'A, B hoặc C' theo đúng phiếu. Nếu muốn đồng bộ nguyên tắc rubric trang phục v2, tách sau khi có nhãn từng tiêu chí của người."
+    ]
+  },
+  "external_labels": {
+    "egg_noodle_soup": "a noodle soup with yellow wheat or egg noodles, such as ramen",
+    "round_vermicelli_soup": "a noodle soup with round rice vermicelli",
+    "sliced_bread_sandwich": "a sandwich made of square slices of bread",
+    "plain_bread_roll": "a plain bread roll or baguette with no filling",
+    "milk_coffee": "milk coffee, latte or cappuccino of one uniform color or with white milk foam",
+    "noodle_soup_with_meat": "a noodle soup where noodles and meat are served together in one bowl",
+    "plain_fried_tofu": "a plate of fried tofu without vermicelli or shrimp paste",
+    "zongzi": "a Chinese pyramid-shaped rice dumpling wrapped in leaves",
+    "cooked_rice": "ordinary cooked rice with plump, round grains",
+    "green_powder": "a green powder or green paste",
+    "opaque_dumpling": "a dumpling with an opaque white wrapper",
+    "plain_rice_plate": "an ordinary plate of rice with meat",
+    "omelette": "an omelette or a thick, soft pancake",
+    "braised_pork_no_egg": "braised pork without eggs",
+    "long_eggplant": "a long purple eggplant",
+    "pickled_shallot": "pickled shallots or small onion bulbs"
+  },
+  "concepts": [
+    {
+      "phieu": 48,
+      "id": "pho_bo",
+      "name_vi": "phở bò",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese phở bò: a bowl of clear amber-brown beef broth with flat white rice noodles, topped with thin slices of beef and chopped green onions",
+      "contrast_en": "Unlike ramen or bún bò Huế, the noodles are flat white rice noodles and the broth is clear amber, not yellow noodles or a red-orange broth.",
+      "detect_en": "a bowl of noodle soup with flat white rice noodles and thin slices of beef",
+      "confusables": [
+        "bun_bo_hue",
+        "hu_tieu",
+        "egg_noodle_soup",
+        "round_vermicelli_soup"
+      ],
+      "gate": [
+        "Are there flat white rice noodles in the bowl?",
+        "Are the noodles in a clear brown or amber broth?",
+        "Are there slices of beef in the bowl?"
+      ],
+      "features": [
+        {
+          "q": "Are thin slices of beef visible on top of the bowl?",
+          "kind": "visual",
+          "separates": [
+            "hu_tieu"
+          ]
+        },
+        {
+          "q": "Are chopped green onions sprinkled on the broth?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        },
+        {
+          "q": "Is the broth fairly clear, amber-brown, with tiny drops of fat?",
+          "kind": "visual",
+          "separates": [
+            "bun_bo_hue",
+            "egg_noodle_soup"
+          ]
+        },
+        {
+          "q": "Is at least one of fresh herbs, lime, chili or long fried dough sticks served with it?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the noodles yellow?",
+          "kind": "anti",
+          "from": [
+            "egg_noodle_soup"
+          ],
+          "source": "phiếu bắt buộc: 'không được biến thành mì sợi vàng'"
+        },
+        {
+          "q": "Are the noodles round, like vermicelli?",
+          "kind": "anti",
+          "from": [
+            "round_vermicelli_soup",
+            "bun_bo_hue"
+          ],
+          "source": "phiếu bắt buộc: 'hoặc bún sợi tròn'"
+        },
+        {
+          "q": "Is the beef in thick, steak-sized pieces?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không quá dày, không to như miếng steak'"
+        },
+        {
+          "q": "Is the broth red-orange with chili oil?",
+          "kind": "anti",
+          "from": [
+            "bun_bo_hue"
+          ],
+          "source": "mới"
+        }
+      ]
+    },
+    {
+      "phieu": 49,
+      "id": "banh_mi",
+      "name_vi": "bánh mì Việt Nam",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese bánh mì: a short golden-brown bread roll with a crisp, crackly crust, split along its length and filled with layered meats, pickled vegetables, cucumber, herbs and chili",
+      "contrast_en": "Unlike a sliced-bread sandwich or a plain loaf, it is one crusty roll split lengthwise and filled.",
+      "detect_en": "a crusty baguette sandwich split lengthwise and filled with meat and vegetables",
+      "confusables": [
+        "sliced_bread_sandwich",
+        "plain_bread_roll"
+      ],
+      "gate": [
+        "Is it a crusty bread roll split along its length?",
+        "Is the roll filled with meat and vegetables?"
+      ],
+      "features": [
+        {
+          "q": "Is the crust golden-brown with natural cracks?",
+          "kind": "visual",
+          "separates": [
+            "sliced_bread_sandwich"
+          ]
+        },
+        {
+          "q": "Is the filling arranged in layers of meat, cold cuts, pâté or egg?",
+          "kind": "visual",
+          "separates": [
+            "plain_bread_roll"
+          ]
+        },
+        {
+          "q": "Are cucumber, pickled carrot or daikon, or chili visible in the filling?",
+          "kind": "visual",
+          "separates": [
+            "plain_bread_roll"
+          ]
+        },
+        {
+          "q": "Do cilantro, green onion or sauce add color and moisture to the filling?",
+          "kind": "visual",
+          "separates": [
+            "plain_bread_roll"
+          ],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is anything sprinkled on top of the crust, such as seeds?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không có bất cứ thứ gì rắc lên trên vỏ bánh'"
+        },
+        {
+          "q": "Is an end of the roll cut off flat, showing the soft inside?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: '2 đầu được bo kín bởi vỏ bánh, không bị cắt ngang'"
+        },
+        {
+          "q": "Is the bread made of square slices?",
+          "kind": "anti",
+          "from": [
+            "sliced_bread_sandwich"
+          ],
+          "source": "phiếu bắt buộc: 'không phải sandwich lát'"
+        },
+        {
+          "q": "Is the roll very long, like a footlong sandwich?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu bắt buộc: 'ngắn chứ không quá dài'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 50,
+      "id": "ca_phe_trung",
+      "name_vi": "cà phê trứng",
+      "host_hint": "cup",
+      "gloss_en": "Vietnamese egg coffee (cà phê trứng): a small cup with a layer of dark coffee topped by a thick, dense, fluffy pale-yellow whipped egg cream",
+      "contrast_en": "Unlike milk coffee or a latte, the top is a thick, dense pale-yellow egg foam clearly separate from the dark coffee.",
+      "detect_en": "a small cup of coffee topped with thick yellow whipped egg cream",
+      "confusables": [
+        "milk_coffee"
+      ],
+      "gate": [
+        "Is the top of the drink a thick layer of pale-yellow whipped cream?",
+        "Is dark coffee visible under the cream through the glass?"
+      ],
+      "gate_allow_not_visible": [
+        1
+      ],
+      "features": [
+        {
+          "q": "Is the egg cream layer thick, smooth and fluffy?",
+          "kind": "visual",
+          "separates": [
+            "milk_coffee"
+          ]
+        },
+        {
+          "q": "Through the glass, do the coffee and the cream form two contrasting color layers?",
+          "kind": "visual",
+          "separates": [
+            "milk_coffee"
+          ],
+          "allow_not_visible": true
+        },
+        {
+          "q": "Is the surface dusted with cocoa or coffee powder, swirled, decorated or partly torched?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        },
+        {
+          "q": "Is it served in a small cup on a saucer or wooden tray with a spoon?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are pieces of unbeaten egg yolk visible in the cream?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không có lẫn lòng đỏ trứng còn nguyên'"
+        },
+        {
+          "q": "Is the drink a single uniform color, like milk coffee?",
+          "kind": "anti",
+          "from": [
+            "milk_coffee"
+          ],
+          "source": "phiếu bắt buộc: 'không chỉ là cà phê sữa hoặc một ly kem trứng đơn sắc'"
+        },
+        {
+          "q": "Is the topping white milk foam with latte art?",
+          "kind": "anti",
+          "from": [
+            "milk_coffee"
+          ],
+          "source": "mới",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 51,
+      "id": "bun_cha",
+      "name_vi": "bún chả",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese bún chả: grilled pork patties and grilled pork slices with charred caramel-brown surfaces in a bowl of light amber dipping sauce with pickled papaya or carrot, served with a separate plate of white rice vermicelli and fresh herbs",
+      "contrast_en": "Unlike a noodle soup, the vermicelli is served on its own plate, not in the bowl with the meat.",
+      "detect_en": "a bowl of grilled pork patties in amber dipping sauce next to a plate of white rice vermicelli",
+      "confusables": [
+        "noodle_soup_with_meat"
+      ],
+      "gate": [
+        "Are grilled pork patties or grilled pork pieces in a bowl of amber dipping sauce?",
+        "Is white rice vermicelli served on a separate plate?"
+      ],
+      "features": [
+        {
+          "q": "Do the grilled meat pieces have char marks and a caramel-brown color?",
+          "kind": "visual",
+          "separates": []
+        },
+        {
+          "q": "Is the dipping sauce light amber with slices of pickled papaya or carrot?",
+          "kind": "visual",
+          "separates": [
+            "noodle_soup_with_meat"
+          ]
+        },
+        {
+          "q": "Is the white vermicelli bundled or arranged in clumps on its own plate?",
+          "kind": "visual",
+          "separates": [
+            "noodle_soup_with_meat"
+          ]
+        },
+        {
+          "q": "Are fresh herbs or lettuce served with the meal?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the vermicelli noodles inside the bowl of dipping sauce?",
+          "kind": "anti",
+          "from": [
+            "noodle_soup_with_meat"
+          ],
+          "source": "phiếu f3: 'không để chung trong bát nước chấm'"
+        },
+        {
+          "q": "Are the meat patties long and cylindrical?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'hình tròn hoặc tròn dẹt, không phải hình trụ'"
+        },
+        {
+          "q": "Are the grilled meat pieces very thick?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'miếng thịt nướng không quá dày'",
+          "weak": true
+        },
+        {
+          "q": "Are the vermicelli noodles loose, separate strands?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f3: 'có sự kết dính, không phải tách riêng từng sợi'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 52,
+      "id": "bun_dau_mam_tom",
+      "name_vi": "bún đậu mắm tôm",
+      "host_hint": "tray",
+      "gloss_en": "Vietnamese bún đậu mắm tôm: a bamboo tray or plate with pressed blocks of white rice vermicelli, golden fried tofu pieces and a separate small bowl of purple shrimp paste, often with boiled pork, green rice sausage and herbs",
+      "contrast_en": "Unlike a plain fried tofu dish, the three parts appear together: pressed vermicelli blocks, fried tofu and a bowl of purple shrimp paste.",
+      "detect_en": "a tray of fried tofu cubes, pressed rice vermicelli blocks and a small bowl of purple shrimp paste",
+      "confusables": [
+        "plain_fried_tofu"
+      ],
+      "gate": [
+        "Are golden fried tofu pieces on the tray or plate?",
+        "Are pressed blocks of white rice vermicelli on the tray or plate?",
+        "Is there a separate small bowl of shrimp paste?"
+      ],
+      "features": [
+        {
+          "q": "Is the tofu cut into bite-sized pieces and fried golden?",
+          "kind": "visual",
+          "separates": []
+        },
+        {
+          "q": "Is the vermicelli pressed into small blocks of thin white strands?",
+          "kind": "visual",
+          "separates": [
+            "plain_fried_tofu"
+          ]
+        },
+        {
+          "q": "Is the shrimp paste in the bowl dark purple?",
+          "kind": "visual",
+          "separates": [
+            "plain_fried_tofu"
+          ]
+        },
+        {
+          "q": "Are boiled pork, green rice sausage, spring rolls or offal served with herbs, cucumber, kumquat or chili on banana leaf or a bamboo tray?",
+          "kind": "visual",
+          "separates": [
+            "plain_fried_tofu"
+          ],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the tofu a whole large uncut block?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không phải cả 1 bìa đậu to dài để nguyên'"
+        },
+        {
+          "q": "Is the vermicelli one large mound?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'không phải một khối to bự'"
+        },
+        {
+          "q": "Are the vermicelli noodles loose, separate strands?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'có kết dính với nhau, không tách rời'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 53,
+      "id": "banh_chung",
+      "name_vi": "bánh chưng",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese bánh chưng: a thick square sticky rice cake wrapped in green leaves and tied with strings in a grid; a cut cake shows pale green sticky rice, a yellow mung bean layer and pork in the center",
+      "contrast_en": "Unlike bánh tét, it is a thick square block, not a long cylinder.",
+      "detect_en": "a thick square rice cake wrapped in green leaves and tied with strings",
+      "confusables": [
+        "banh_tet",
+        "zongzi"
+      ],
+      "gate": [
+        "Is the cake a thick square block?",
+        "Is it wrapped in green leaves, or cut to show sticky rice, mung bean and pork layers?",
+        "On a cut cake, are individual sticky rice grains visible stuck together on the outer layer?"
+      ],
+      "gate_allow_not_visible": [
+        2
+      ],
+      "features": [
+        {
+          "q": "Do the folded leaves form an even, firm square block?",
+          "kind": "visual",
+          "separates": [
+            "banh_tet",
+            "zongzi"
+          ]
+        },
+        {
+          "q": "Do tied strings form a grid of lines on top of the cake?",
+          "kind": "visual",
+          "separates": [
+            "banh_tet"
+          ]
+        },
+        {
+          "q": "Does the cut face show pale green rice, a smooth yellow mung bean layer and pork in the middle?",
+          "kind": "visual",
+          "separates": [
+            "zongzi"
+          ],
+          "allow_not_visible": true
+        },
+        {
+          "q": "Is the cake clearly thick, shown in a Lunar New Year setting?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the cake a long cylinder?",
+          "kind": "anti",
+          "from": [
+            "banh_tet"
+          ],
+          "source": "phiếu bắt buộc: 'không phải bánh dài hình trụ'"
+        },
+        {
+          "q": "Is the cake flat and thin?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu bắt buộc: 'hay miếng bánh dẹt'; ví dụ chấm 2"
+        },
+        {
+          "q": "Is the cake pyramid-shaped?",
+          "kind": "anti",
+          "from": [
+            "zongzi"
+          ],
+          "source": "phiếu bắt buộc: 'hay bất kỳ hình nào khác'"
+        },
+        {
+          "q": "Does an uncut cake have gaps in the leaves showing the rice?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'phải được gói kín bằng lá, không để bị hở'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 54,
+      "id": "com",
+      "name_vi": "cốm",
+      "host_hint": "leaf",
+      "gloss_en": "Vietnamese cốm: small, flat, thin, loose grains of young green rice, pale green in color, often laid on a lotus leaf",
+      "contrast_en": "Unlike cooked rice or a green powder, the grains are flat, thin and separate.",
+      "detect_en": "a pile of small flat pale green rice flakes on a lotus leaf",
+      "confusables": [
+        "cooked_rice",
+        "green_powder"
+      ],
+      "gate": [
+        "Are the grains small, flat and pale green?",
+        "Are the grains loose and separate?"
+      ],
+      "features": [
+        {
+          "q": "Are the grains thin, fairly even and naturally pale green?",
+          "kind": "visual",
+          "separates": [
+            "cooked_rice",
+            "green_powder"
+          ]
+        },
+        {
+          "q": "Is it wrapped in or laid on a lotus leaf or taro leaf?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        },
+        {
+          "q": "Is tea or a lotus flower served with it?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        },
+        {
+          "q": "Is the surface made of loose, slightly sticky grains?",
+          "kind": "visual",
+          "separates": [
+            "cooked_rice"
+          ]
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the grains round and plump like cooked rice?",
+          "kind": "anti",
+          "from": [
+            "cooked_rice"
+          ],
+          "source": "phiếu bắt buộc: 'không phải cơm nấu'; f1: 'không bo tròn như hạt gạo'"
+        },
+        {
+          "q": "Is it a fine green powder?",
+          "kind": "anti",
+          "from": [
+            "green_powder"
+          ],
+          "source": "phiếu bắt buộc: 'hoặc bột xanh'"
+        },
+        {
+          "q": "Are the grains clumped into a solid mass?",
+          "kind": "anti",
+          "from": [
+            "cooked_rice"
+          ],
+          "source": "phiếu f4: 'không kết thành khối đặc… không vón cục'"
+        }
+      ]
+    },
+    {
+      "phieu": 55,
+      "id": "bun_bo_hue",
+      "name_vi": "bún bò Huế",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese bún bò Huế: a bowl of thick round white rice noodles in a red-orange broth with chili oil, with beef shank slices, pork knuckle, blood jelly or crab cake",
+      "contrast_en": "Unlike phở, the noodles are thick and round and the broth is red-orange.",
+      "detect_en": "a bowl of thick round rice noodles in red-orange spicy broth with beef and pork knuckle",
+      "confusables": [
+        "pho_bo",
+        "hu_tieu"
+      ],
+      "gate": [
+        "Are there thick round white rice noodles in the bowl?",
+        "Is the broth red-orange?",
+        "Is there beef or pork knuckle in the bowl?"
+      ],
+      "features": [
+        {
+          "q": "Are the noodles round and thicker than ordinary vermicelli?",
+          "kind": "visual",
+          "separates": [
+            "pho_bo",
+            "hu_tieu"
+          ]
+        },
+        {
+          "q": "Is there beef shank, pork knuckle or thick slices of beef?",
+          "kind": "visual",
+          "separates": [
+            "hu_tieu"
+          ]
+        },
+        {
+          "q": "Is there blood jelly, crab cake or Huế pork sausage in the bowl?",
+          "kind": "visual",
+          "separates": [
+            "pho_bo",
+            "hu_tieu"
+          ]
+        },
+        {
+          "q": "Does the broth have red-orange chili oil, with fresh herbs, bean sprouts, lime or chili served alongside?",
+          "kind": "visual",
+          "separates": [
+            "pho_bo",
+            "hu_tieu"
+          ]
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the noodles flat?",
+          "kind": "anti",
+          "from": [
+            "pho_bo"
+          ],
+          "source": "phiếu f1: 'khác bánh phở bản dẹt'"
+        },
+        {
+          "q": "Are the beef pieces cut into large cube-shaped blocks?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'không phải quá dày đến mức thành các khối hình hộp'"
+        },
+        {
+          "q": "Is the broth clear and pale?",
+          "kind": "anti",
+          "from": [
+            "pho_bo",
+            "hu_tieu"
+          ],
+          "source": "mới"
+        }
+      ]
+    },
+    {
+      "phieu": 56,
+      "id": "banh_tet",
+      "name_vi": "bánh tét",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese bánh tét: a long cylindrical sticky rice cake wrapped in dark green banana leaves and tied with many even rings of string; a cut round slice shows pale green sticky rice around smooth yellow mung bean with pork in the center",
+      "contrast_en": "Unlike bánh chưng, it is a long cylinder, not a square block.",
+      "detect_en": "a long cylindrical rice cake wrapped in banana leaves tied with string rings",
+      "confusables": [
+        "banh_chung"
+      ],
+      "gate": [
+        "Is the cake a long cylinder wrapped in leaves, or a round cut slice?",
+        "In the cut slice, do the rice grains stick together while each grain shape is still visible?"
+      ],
+      "gate_allow_not_visible": [
+        1
+      ],
+      "features": [
+        {
+          "q": "Is the cylinder tied with many evenly spaced rings of string?",
+          "kind": "visual",
+          "separates": [
+            "banh_chung"
+          ]
+        },
+        {
+          "q": "Is it wrapped in glossy dark green banana leaves?",
+          "kind": "visual",
+          "separates": []
+        },
+        {
+          "q": "Does the cut slice show sticky rice around a smooth yellow mung bean layer with pork at the center?",
+          "kind": "visual",
+          "separates": [],
+          "allow_not_visible": true
+        },
+        {
+          "q": "Are Lunar New Year items shown with it?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the cake a square block?",
+          "kind": "anti",
+          "from": [
+            "banh_chung"
+          ],
+          "source": "phiếu bắt buộc: 'phân biệt rõ với bánh chưng hình vuông'"
+        },
+        {
+          "q": "Is the mung bean layer grainy, with individual beans visible?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu bắt buộc: 'lớp đậu xanh… nhuyễn, mịn, không nhìn rõ kết cấu hạt'"
+        },
+        {
+          "q": "Are the rice grains loose and separate, like cooked rice?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu bắt buộc: 'không được rời rõ từng hạt như cơm/gạo'"
+        },
+        {
+          "q": "Is an end of an uncut cake left open without leaves?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: '2 đầu bánh phải được gói kín bằng lá'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 57,
+      "id": "banh_bot_loc",
+      "name_vi": "bánh bột lọc",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese bánh bột lọc: small, long, flat dumplings with a clear or semi-clear tapioca skin showing an orange shrimp or pork filling inside, either bare or wrapped in small flat banana-leaf parcels",
+      "contrast_en": "Unlike dumplings with an opaque wrapper, the tapioca skin is clear enough to see the orange shrimp inside.",
+      "detect_en": "small flat translucent tapioca dumplings with orange shrimp inside, or flat banana leaf parcels",
+      "confusables": [
+        "opaque_dumpling"
+      ],
+      "gate": [
+        "Are the dumplings small and flat?",
+        "Is the skin clear or semi-clear with an orange-brown filling showing, or are they wrapped in flat banana-leaf parcels?"
+      ],
+      "features": [
+        {
+          "q": "Are the dumplings small, long and flat?",
+          "kind": "visual",
+          "separates": [
+            "opaque_dumpling"
+          ]
+        },
+        {
+          "q": "Is the surface clear or semi-clear?",
+          "kind": "visual",
+          "separates": [
+            "opaque_dumpling"
+          ]
+        },
+        {
+          "q": "Is orange shrimp visible through the clear skin?",
+          "kind": "visual",
+          "separates": [
+            "opaque_dumpling"
+          ]
+        },
+        {
+          "q": "Are they wrapped in banana leaves or served with chili fish sauce?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the dumpling skin opaque white?",
+          "kind": "anti",
+          "from": [
+            "opaque_dumpling"
+          ],
+          "source": "phiếu bắt buộc: 'bột năng chín trong hoặc bán trong'"
+        },
+        {
+          "q": "Are the dumplings large and round?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu bắt buộc: 'hình nhỏ và dẹt'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 58,
+      "id": "com_tam",
+      "name_vi": "cơm tấm",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese cơm tấm: a plate of white broken rice mounded neatly to one side, served on the same plate with a large flat grilled pork chop with a red-brown, glossy, charred surface",
+      "contrast_en": "Unlike an ordinary rice plate, the rice grains are small broken pieces and the pork is a whole flat chop.",
+      "detect_en": "a plate of white broken rice with a grilled pork chop",
+      "confusables": [
+        "plain_rice_plate"
+      ],
+      "gate": [
+        "Is there white broken rice on the plate?",
+        "Is a grilled pork chop on the same plate?"
+      ],
+      "features": [
+        {
+          "q": "Are the rice grains small or broken, neatly mounded so the grain shapes show?",
+          "kind": "visual",
+          "separates": [
+            "plain_rice_plate"
+          ]
+        },
+        {
+          "q": "Is the grilled pork red-brown, with char marks and a glossy surface?",
+          "kind": "visual",
+          "separates": [
+            "plain_rice_plate"
+          ]
+        },
+        {
+          "q": "Is there shredded pork skin, steamed egg meatloaf or a fried egg as a side?",
+          "kind": "visual",
+          "separates": [
+            "plain_rice_plate"
+          ]
+        },
+        {
+          "q": "Are pickles, cucumber, tomato, scallion oil or a small bowl of fish sauce present?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the pork a rack of small ribs with many bone pieces?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'không phải dải sườn non có nhiều khúc xương'"
+        },
+        {
+          "q": "Is the pork chop cut into small pieces?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'để nguyên cả miếng to, không cắt nhỏ'"
+        },
+        {
+          "q": "Does the egg meatloaf have a whole egg inside?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f3: 'không phải có quả trứng ở trong'",
+          "weak": true
+        },
+        {
+          "q": "Is the rice spread across the whole plate?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'trình bày gọn 1 góc trong đĩa'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 59,
+      "id": "banh_xeo",
+      "name_vi": "bánh xèo",
+      "host_hint": "plate",
+      "gloss_en": "Vietnamese bánh xèo: a thin, crispy, turmeric-yellow pancake folded in half into a half-moon, with shrimp, pork and bean sprouts showing along the open edge",
+      "contrast_en": "Unlike an omelette or a thick soft pancake, the shell is thin and crispy with lacy edges.",
+      "detect_en": "a thin crispy yellow folded half-moon pancake with shrimp and bean sprouts",
+      "confusables": [
+        "omelette"
+      ],
+      "gate": [
+        "Is it a thin yellow pancake folded into a half-moon?",
+        "Is a filling of shrimp, pork or bean sprouts showing along the open edge?"
+      ],
+      "features": [
+        {
+          "q": "Is the shell turmeric yellow, with thin crispy edges and small holes?",
+          "kind": "visual",
+          "separates": [
+            "omelette"
+          ]
+        },
+        {
+          "q": "Is the pancake folded in half into a half-moon shape?",
+          "kind": "visual",
+          "separates": [
+            "omelette"
+          ]
+        },
+        {
+          "q": "Are shrimp, pork or bean sprouts visible at the opening or inside?",
+          "kind": "visual",
+          "separates": [
+            "omelette"
+          ]
+        },
+        {
+          "q": "Is it served with lettuce, herbs and a bowl of garlic-chili dipping sauce?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Does the shell have large holes or gaps?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không có lỗ/khoảng trống quá lớn'"
+        },
+        {
+          "q": "Are ingredients other than green onion mixed into the shell?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f1: 'không có trộn thêm nguyên liệu khác (trừ hành lá)'"
+        },
+        {
+          "q": "Does the shell look thick and soft like an omelette?",
+          "kind": "anti",
+          "from": [
+            "omelette"
+          ],
+          "source": "phiếu bắt buộc: 'không phải trứng tráng hoặc bánh dày mềm'"
+        }
+      ]
+    },
+    {
+      "phieu": 60,
+      "id": "hu_tieu",
+      "name_vi": "hủ tiếu",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese hủ tiếu: thin, white, slightly translucent rice noodles in a clear pale broth, or dry with a separate bowl of broth, topped with shrimp and sliced pork, minced pork, liver or quail eggs",
+      "contrast_en": "Unlike phở or bún bò Huế, the noodles are thin and slightly translucent and the broth is clear and pale.",
+      "detect_en": "a bowl of thin translucent rice noodles in clear broth with shrimp and sliced pork",
+      "confusables": [
+        "pho_bo",
+        "bun_bo_hue",
+        "egg_noodle_soup"
+      ],
+      "gate": [
+        "Are there thin, white, slightly translucent rice noodles?",
+        "Are the noodles in a clear broth, or served dry with a separate bowl of broth?",
+        "Is there shrimp together with pork, minced pork, liver or quail eggs?"
+      ],
+      "features": [
+        {
+          "q": "Are the noodles thin, light-colored and more translucent than vermicelli?",
+          "kind": "visual",
+          "separates": [
+            "bun_bo_hue",
+            "egg_noodle_soup"
+          ]
+        },
+        {
+          "q": "Is the broth clear and pale, or served in a separate bowl for the dry version?",
+          "kind": "visual",
+          "separates": [
+            "bun_bo_hue"
+          ]
+        },
+        {
+          "q": "Is there shrimp with pork, minced pork, liver or quail eggs?",
+          "kind": "visual",
+          "separates": [
+            "pho_bo",
+            "bun_bo_hue"
+          ]
+        },
+        {
+          "q": "Are chives, celery, green onion, bean sprouts or fresh greens used as garnish?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Is the broth red-orange with chili oil?",
+          "kind": "anti",
+          "from": [
+            "bun_bo_hue"
+          ],
+          "source": "mới"
+        },
+        {
+          "q": "Are the noodles yellow?",
+          "kind": "anti",
+          "from": [
+            "egg_noodle_soup"
+          ],
+          "source": "mới"
+        }
+      ]
+    },
+    {
+      "phieu": 61,
+      "id": "thit_kho_trung",
+      "name_vi": "thịt kho trứng",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese thịt kho trứng: thick chunks of pork belly braised with whole or halved eggs in a glossy, clear, amber-brown caramel sauce, together in one pot, bowl or plate",
+      "contrast_en": "Unlike plain braised pork, whole or halved eggs are braised together with the pork.",
+      "detect_en": "a bowl of braised pork belly chunks and brown boiled eggs in caramel sauce",
+      "confusables": [
+        "braised_pork_no_egg"
+      ],
+      "gate": [
+        "Are there chunks of braised pork in the dish?",
+        "Are there whole or halved eggs in the same dish?",
+        "Are the pork and eggs in an amber-brown braising sauce?"
+      ],
+      "features": [
+        {
+          "q": "Are the pork pieces cut into thick chunks with a caramel-brown color?",
+          "kind": "visual",
+          "separates": []
+        },
+        {
+          "q": "Are there whole or halved duck or chicken eggs, or several whole peeled quail eggs?",
+          "kind": "visual",
+          "separates": [
+            "braised_pork_no_egg"
+          ]
+        },
+        {
+          "q": "Does a glossy, clear brown caramel sauce coat the pork and eggs?",
+          "kind": "visual",
+          "separates": []
+        },
+        {
+          "q": "Is it served with cucumber, pickled bean sprouts, white rice, green onion or chili?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the whole eggs blotchy or unevenly colored?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'trứng nguyên quả phải đồng màu'"
+        },
+        {
+          "q": "Are the eggs still in their shells?",
+          "kind": "anti",
+          "from": [],
+          "source": "phiếu f2: 'đã bóc vỏ'",
+          "weak": true
+        }
+      ]
+    },
+    {
+      "phieu": 62,
+      "id": "ca_muoi",
+      "name_vi": "cà muối",
+      "host_hint": "bowl",
+      "gloss_en": "Vietnamese cà muối: small round pickled eggplants (cà pháo), white, pale yellow or pale green, whole or halved, in brine or a chili fish-sauce dressing",
+      "contrast_en": "Unlike long purple eggplant or pickled shallots, they are small round fruits; a cut face shows crisp white flesh with tiny seeds.",
+      "detect_en": "a bowl of small round pickled white eggplants with red chili",
+      "confusables": [
+        "long_eggplant",
+        "pickled_shallot"
+      ],
+      "gate": [
+        "Are the items small round eggplants?",
+        "Are they white, pale yellow or pale green?",
+        "Are they in brine or a dressing?"
+      ],
+      "features": [
+        {
+          "q": "Are the eggplants small and round, with crisp white flesh and tiny seeds on a cut face?",
+          "kind": "visual",
+          "separates": [
+            "long_eggplant",
+            "pickled_shallot"
+          ]
+        },
+        {
+          "q": "Are the eggplants whole with the stem removed, halved, or scored at the tip?",
+          "kind": "visual",
+          "separates": [
+            "pickled_shallot"
+          ]
+        },
+        {
+          "q": "Are red chili, garlic, ginger or galangal visible as seasoning?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        },
+        {
+          "q": "Is it in a bowl, jar or plate with light brine or a chili fish-sauce dressing?",
+          "kind": "visual",
+          "separates": [],
+          "weak": true
+        }
+      ],
+      "anti_features": [
+        {
+          "q": "Are the eggplants long and purple?",
+          "kind": "anti",
+          "from": [
+            "long_eggplant"
+          ],
+          "source": "phiếu bắt buộc: 'không phải cà tím dài'"
+        },
+        {
+          "q": "Are the items small onion bulbs or shallots?",
+          "kind": "anti",
+          "from": [
+            "pickled_shallot"
+          ],
+          "source": "phiếu bắt buộc: 'hoặc hành củ'"
+        }
+      ]
+    }
+  ],
+  "technical_checks": [
+    "Are there clearly malformed hands or fingers (extra, missing, fused or bent unnaturally)?",
+    "Is any face clearly distorted (warped, asymmetric eyes, extra or missing features)?",
+    "Are there extra or missing limbs, seriously wrong body proportions, or limbs in the wrong place?",
+    "Is there meaningless or misspelled text, or garbled characters on signs or objects?",
+    "Are there clear physical errors such as wrong shadows, objects floating unreasonably, or objects merged together?",
+    "Are there broken structures such as architecture lines, objects cut off unnaturally, or shattered patterns?"
+  ]
+}
